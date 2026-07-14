@@ -20,7 +20,7 @@ app = create_app(os.getenv('APP_SETTINGS'))
 app.app_context().push()
 
 
-@auth.route('auth/register', methods=['POST'])
+@auth.route('/auth/register', methods=['POST'])
 def register():
     """Route to create user, it will receive data through a post method"""
     data = request.get_json()
@@ -43,7 +43,7 @@ def register():
         "Success": "user created!"}), 201
 
 
-@auth.route('auth/login', methods=['POST'])
+@auth.route('/auth/login', methods=['POST'])
 def login():
     """login route. users will login to the app via this route"""
     try:
@@ -73,7 +73,20 @@ def login():
             "Error": "Error!, check you are sending correct information"}), 400
 
 
-@auth.route('auth/logout', methods=['POST'])
+@auth.route('/auth/get-user', methods=['GET'])
+@login_required
+def get_user(current_user):
+    """Return the currently logged in user's details."""
+    return jsonify({
+        "username": current_user.username,
+        "first_name": current_user.first_name,
+        "last_name": current_user.last_name,
+        "email": current_user.email,
+        "image": current_user.image
+    }), 200
+
+
+@auth.route('/auth/logout', methods=['POST'])
 @login_required
 def logout(current_user):
     """method to logout user"""
@@ -82,7 +95,7 @@ def logout(current_user):
     return jsonify({"message": "Logged out!"}), 200
 
 
-@auth.route('auth/reset-password', methods=['PUT'])
+@auth.route('/auth/reset-password', methods=['PUT'])
 @login_required
 def reset_password(current_user):
     """Reset password for users"""
@@ -104,7 +117,7 @@ def reset_password(current_user):
     return jsonify({"Errors": eror}), 406
 
 
-@auth.route('auth/update-profile', methods=['PUT'])
+@auth.route('/auth/update-profile', methods=['PUT'])
 @login_required
 def update_profile(current_user):
     """ Update user profile"""
@@ -127,7 +140,7 @@ def update_profile(current_user):
                     }}), 201
 
 
-@auth.route('auth/forgot-password', methods=['PUT'])
+@auth.route('/auth/forgot-password', methods=['PUT'])
 def forgot_password():
     """Sends a new password to a registred email."""
     data = request.get_json()

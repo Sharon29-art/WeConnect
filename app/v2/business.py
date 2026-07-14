@@ -76,7 +76,7 @@ def get_user_businesses(current_user):
     })
 
 
-@version2.route('businesses', methods=['GET'])
+@version2.route('/businesses', methods=['GET'])
 def get_busineses():
     """Returns all registered businesses"""
     # set all serch parameters.
@@ -103,7 +103,7 @@ def get_busineses():
                     ]})
 
 
-@version2.route('businesses/search', methods=['GET'])
+@version2.route('/businesses/search', methods=['GET'])
 def search_busineses():
     """search for business using name location or category"""
     # set all serch parameters.
