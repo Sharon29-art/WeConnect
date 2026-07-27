@@ -45,6 +45,8 @@ class Business(TimestampMixin, db.Model):
     location = db.Column(db.String(255))
     category = db.Column(db.String(255))
     description = db.Column(db.String(255))
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     reviews = db.relationship(
         'Review',
@@ -59,6 +61,8 @@ class Review(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(255))
     body = db.Column(db.String(255))
+    rating = db.Column(db.Integer, nullable=False, default=5)
+
     user_id = db.Column(
         db.Integer,
         db.ForeignKey('users.id')
@@ -66,4 +70,25 @@ class Review(TimestampMixin, db.Model):
     business_id = db.Column(
         db.Integer,
         db.ForeignKey('businesses.id')
+    )
+    response = db.relationship(
+        'Response',
+        backref='rspreview',
+        uselist=False,
+        cascade='all, delete-orphan'
+    )
+
+class Response(TimestampMixin, db.Model):
+    """ Creates business owner responses to reviews"""
+    __tablename__ = 'responses'
+    id = db.Column(db.Integer, primary_key=True)
+    body = db.Column(db.String(255), nullable=False)
+    review_id = db.Column(
+        db.Integer,
+        db.ForeignKey('reviews.id'),
+        unique=True  # one response per review
+    )
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id')
     )

@@ -122,7 +122,11 @@ new_business = {
         'type': 'string',
         'required': True,
         'empty': False
-    }
+    },
+    'logo': {
+        'type': 'string', 
+        'required': False
+        },
 }
 business_update = {
     "name": {
@@ -156,7 +160,20 @@ review_schema = {
         'type': 'string',
         'required': True,
         'empty': False
-    }
+    },
+    'rating': {
+        'type': 'integer',
+        'required': True,
+        'min': 1,   
+        'max': 5
+        }
+}
+response_schema= {
+    'body': {
+        'type': 'string', 
+        'required': True, 
+        'empty': False
+        }
 }
 forgot_pass ={
     'email': {

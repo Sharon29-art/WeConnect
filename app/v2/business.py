@@ -5,6 +5,7 @@ from utils.validations import search
 from app.models.v2 import Business
 from app import create_app, db
 from cerberus import Validator
+from utils.geocode import geocode_location
 
 # create a version 1 blueprint
 version2 = Blueprint('v2', __name__)
@@ -25,11 +26,14 @@ def register_business(current_user):
     if errors:
         return jsonify({"Errors": errors}), 401
     # Create business
+    lat, lng = geocode_location(data['location'])
     new_biz = Business(
         name=data['name'].strip().lower(),
         location=data['location'],
         category=data['category'],
         description=data['description'],
+        latitude=lat,
+        longitude=lng,
         user_id=current_user.id
     )
     db.session.add(new_biz)
@@ -37,8 +41,8 @@ def register_business(current_user):
     return jsonify({
         "message": "Business created", "Business": {'update_at': new_biz.updated_at,
                                                     "category": new_biz.category, 'description': new_biz.description,
-                                                    "name": new_biz.name, "location": new_biz.location,
-                                                    'user_id': new_biz.bsowner.id, 'created_at': new_biz.created_at,
+                                                    "name": new_biz.name, "location": new_biz.location, 'latitude': new_biz.latitude,
+                                                    'longitude': new_biz.longitude, 'user_id': new_biz.bsowner.id, 'created_at': new_biz.created_at,
                                                     "id": new_biz.id}}), 201
 
 
@@ -47,10 +51,14 @@ def get_business(business_id):
     """ returns a single business"""
     business = Business.query.filter_by(id=business_id).first()
     if business:
+        reviews = business.reviews
+        total = len(reviews)
+        avg_rating = round(sum(r.rating for r in reviews) / total, 1) if total else None
         return jsonify({'id': business.id, 'user_id': business.bsowner.id,
                         'created_at': business.created_at, 'name': business.name,
                         'location': business.location, 'description': business.description,
-                        'category': business.category, 'update_at': business.updated_at
+                        'category': business.category, 'update_at': business.updated_at,
+                        'avg_rating': avg_rating, 'review_count': total
                         })
     return jsonify({"message": "Business not found"}), 401
 
@@ -97,11 +105,26 @@ def get_busineses():
         "per_page": results.per_page,
         "objects": [{'id': business.id, 'name': business.name,
                      'user_id': business.bsowner.id, 'created_at': business.created_at,
-                     'location': business.location, 'category': business.category,
-                     'description': business.description, 'update_at': business.updated_at
+                     'location': business.location, 'category': business.category, 'latitude': business.latitude, 
+                     'longitude': business.longitude,
+                     'description': business.description, 'update_at': business.updated_at,
+                     'avg_rating': round(sum(r.rating for r in business.reviews) / len(business.reviews), 1)
+                          if business.reviews else None,
+            'review_count': len(business.reviews)
                      } for business in all
                     ]})
 
+
+#NEW 
+@version2.route('/businesses/filters', methods=['GET'])
+def get_business_filters():
+    """Returns distinct categories and locations for populating filter dropdowns"""
+    categories = db.session.query(Business.category).distinct().all()
+    locations = db.session.query(Business.location).distinct().all()
+    return jsonify({
+        "categories": [c[0] for c in categories if c[0]],
+        "locations": [l[0] for l in locations if l[0]]
+    })
 
 @version2.route('/businesses/search', methods=['GET'])
 def search_busineses():
@@ -124,8 +147,12 @@ def search_busineses():
         "per_page": results.per_page,
         "businesses": [{'id': business.id, 'name': business.name,
                         'user_id': business.bsowner.id, 'created_at': business.created_at,
-                        'location': business.location, 'category': business.category,
-                        'description': business.description, 'update_at': business.updated_at
+                        'location': business.location, 'category': business.category, 'latitude': business.latitude, 
+                        'longitude': business.longitude,
+                        'description': business.description, 'update_at': business.updated_at,
+                        'avg_rating': round(sum(r.rating for r in business.reviews) / len(business.reviews), 1)
+                                    if business.reviews else None,
+                        'review_count': len(business.reviews)
                         } for business in all_paginated]})
 
 
@@ -156,7 +183,8 @@ def update_business(current_user, businessId):
             "message": "business updated!",
             "Details": {
                 "name": business.name, "location": business.location,
-                "category": business.category
+                "category": business.category, "latitude": business.latitude,
+                "longitude": business.longitude
             }}), 202
     return jsonify({"message": "Sorry! You can only update your business!!"}), 401
 

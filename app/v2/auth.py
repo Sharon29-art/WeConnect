@@ -68,7 +68,8 @@ def login():
             db.session.commit()
             return jsonify({"auth_token": token.decode('UTF-8')}), 200
         return jsonify({"message": "Wrong password!"}), 401
-    except Exception:
+    except Exception as e:
+        print("LOGIN ERROR:", repr(e))
         return jsonify({
             "Error": "Error!, check you are sending correct information"}), 400
 
@@ -78,6 +79,7 @@ def login():
 def get_user(current_user):
     """Return the currently logged in user's details."""
     return jsonify({
+        "id": current_user.id,
         "username": current_user.username,
         "first_name": current_user.first_name,
         "last_name": current_user.last_name,
